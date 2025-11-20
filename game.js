@@ -11,6 +11,7 @@ nextCanvaContext.scale(20, 20);
 gameCanvaContext.scale(20, 20);
 
 let nextPiece = null;
+let virtualPiece = null;
 const player = {
     pos: { x: 5, y: 0 },
     matrix: createPiece("T", Math.ceil(Math.random() * 7)),
@@ -54,12 +55,12 @@ function arenaSweep() {
     }
 }
 
-function drawMatrixOnCanvas(matrix, offset, canva) {
+function drawMatrixOnCanvas(matrix, offset, canva, opacity=1) {
     // draw matrix to context canva
     matrix.forEach((row, y) => {
         row.forEach((value, x) => {
             if (value !== 0) {
-                canva.fillStyle = colors[value];
+                canva.fillStyle = colors[value] + (opacity < 1 ? Math.floor(opacity * 255).toString(16).padStart(2, '0') : '');
                 canva.fillRect(x + offset.x, y + offset.y, 1, 1);
             }
         });
@@ -128,10 +129,24 @@ function resetPlayer() {
     player.pos.y = 0;
     player.pos.x = (arena[0].length / 2 | 0) - (player.matrix[0].length / 2 | 0);
 
+
+
     // check game over
     if (collide(arena, player)) {
         setGameOver();
     }
+}
+
+function makeVirtualPiece() {
+    virtualPiece = {
+        pos: { x: player.pos.x, y: player.pos.y },
+        matrix: player.matrix,
+    };
+    while (!collide(arena, virtualPiece)) {
+        virtualPiece.pos.y++;
+    }
+    virtualPiece.pos.y--;
+    drawMatrixOnCanvas(virtualPiece.matrix, virtualPiece.pos, gameCanvaContext, opacity=0.5);
 }
 
 let lastTime = 0;
@@ -148,10 +163,12 @@ function update(time = 0) {
     lastTime = time;
     dropCounter += delta;
 
-    if (dropCounter > dropInterval && !gameOver)
+    if (dropCounter > dropInterval && !gameOver) {
         playerDrop();
+    }
 
     draw();
+    makeVirtualPiece();
     requestAnimationFrame(update);
 }
 
